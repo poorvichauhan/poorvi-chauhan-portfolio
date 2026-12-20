@@ -238,17 +238,24 @@
   .fine{margin-top:44px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16);font-size:13.5px;color:#9db8b1}
 
   /* ---------- EDIT MODE ---------- */
+  /* Edit icon sirf Poorvi ko dikhta hai — normal visitors ke liye hidden rehta hai.
+     Poorvi link ke end me #edit lagaye, ya apne naam par 5 baar tap kare, tab icon aata hai. */
   .edit-fab{
     position:fixed;right:18px;z-index:70;
     bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    display:inline-flex;align-items:center;gap:8px;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:54px;height:54px;padding:0;
     background:linear-gradient(135deg,#f7c46a,var(--gold));color:#2c1c02;
-    border:0;border-radius:999px;padding:12px 20px;min-height:48px;
-    font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;
+    border:0;border-radius:50%;cursor:pointer;
     box-shadow:0 16px 34px rgba(0,0,0,.55),0 8px 22px rgba(233,161,59,.35);
     transition:transform .2s,box-shadow .2s;
+    -webkit-tap-highlight-color:transparent;
   }
+  .edit-fab[hidden]{display:none!important}
+  .edit-fab.revealed{animation:fabPop .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes fabPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
   .edit-fab:hover{transform:translateY(-2px);box-shadow:0 20px 40px rgba(0,0,0,.6),0 12px 28px rgba(233,161,59,.45)}
+  .brand,h1,.fine{-webkit-tap-highlight-color:transparent}
   body.editing{padding-bottom:440px}
   body.editing .edit-fab{display:none}
   .edit-toolbar{
@@ -566,9 +573,8 @@
   <div class="fine">Poorvi Chauhan · Bezons, France · B2B SaaS Sales, Business Development &amp; Analytics</div>
 </div></footer>
 
-<button class="edit-fab" id="editFab" type="button" aria-label="Edit my portfolio">
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-  Edit my portfolio
+<button class="edit-fab" id="editFab" type="button" hidden title="Edit my portfolio" aria-label="Edit my portfolio">
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
 </button>
 
 <div class="edit-toolbar" id="editToolbar" role="region" aria-label="Edit your portfolio">
@@ -597,6 +603,7 @@
       </div>
     </div>
     <p class="edit-note" id="editNote">Changes abhi sirf is screen par hain — Download karke GitHub par upload karne se hi live honge.</p>
+    <p class="edit-note" style="margin-top:6px;color:#b9d2cb;font-weight:600;font-size:13.5px">✎ Edit icon normal visitors ko nahi dikhta. Agli baar dikhane ke liye portfolio link ke end me <b style="color:var(--gold-2)">#edit</b> lagao (wo link bookmark kar lo, kisi ko bhejna mat — sabko normal link bhejo), ya page par apne naam par 5 baar tap karo. Phir PIN dalo.</p>
     <div class="edit-row" style="margin-top:14px">
       <button class="edit-btn primary" id="downloadBtn" type="button">Download &amp; save file</button>
       <button class="edit-btn" id="photoBtn" type="button">Change photo</button>
@@ -1100,6 +1107,8 @@
       if (cloneCopyNote) cloneCopyNote.textContent = '';
       var cloneCopyBtn = clone.querySelector('#copyEmail');
       if (cloneCopyBtn) cloneCopyBtn.textContent = 'Copy email';
+      var cloneFab = clone.querySelector('#editFab');
+      if (cloneFab) { cloneFab.setAttribute('hidden', ''); cloneFab.classList.remove('revealed'); }
       var clonePinOverlay = clone.querySelector('#pinOverlay');
       if (clonePinOverlay) clonePinOverlay.setAttribute('hidden', '');
       var clonePinError = clone.querySelector('#pinError');
@@ -1182,6 +1191,35 @@
       enterEdit();
     }
   });
+  /* Edit icon sirf Poorvi ko dikhe: normal visitor ko kuch nahi dikhta.
+     Poorvi ke secret tareeke — (1) link ke end me #edit, (2) apne naam par 5 tap, (3) Alt+E.
+     Icon dikhne ke baad bhi PIN lagega, isliye koi aur edit nahi kar payega. */
+  function revealEditIcon(){
+    if (!fab || !fab.hidden) return;
+    fab.hidden = false;
+    fab.classList.remove('revealed');
+    void fab.offsetWidth;
+    fab.classList.add('revealed');
+  }
+  function checkEditHash(){
+    if (location.hash === '#edit' || location.hash === '#poorvi-edit') revealEditIcon();
+  }
+  checkEditHash();
+  window.addEventListener('hashchange', checkEditHash);
+  var secretTaps = [];
+  document.querySelectorAll('.brand, h1, .fine').forEach(function(node){
+    node.addEventListener('click', function(){
+      if (editing || (fab && !fab.hidden)) return;
+      var now = Date.now();
+      secretTaps = secretTaps.filter(function(t){ return now - t < 3000; });
+      secretTaps.push(now);
+      if (secretTaps.length >= 5) { secretTaps = []; revealEditIcon(); }
+    });
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.altKey && (ev.key === 'e' || ev.key === 'E')) revealEditIcon();
+  });
+
   document.getElementById('pinUnlock').addEventListener('click', tryUnlock);
   document.getElementById('pinCancel').addEventListener('click', function(){ pinOverlay.hidden = true; });
   pinEntry.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') tryUnlock(); });
